@@ -1,0 +1,37 @@
+[package]
+name = "mosh-pdf-tools"
+version = "1.0.0"
+description = "Mosh PDF Tools - fast, native PDF preview, page management, merging and compression"
+authors = ["Mosh"]
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "mosh_pdf_tools_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+lopdf = "0.48"
+flate2 = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+rayon = "1"
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+strip = true
+panic = "abort"

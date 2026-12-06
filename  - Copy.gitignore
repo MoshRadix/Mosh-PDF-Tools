@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+
+# Frontend build output & copied PDF.js assets
+dist/
+dist-ssr/
+public/pdfjs/
+
+# Rust / Tauri build artifacts & generated executables
+src-tauri/target/
+src-tauri/gen/
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb
+*.msi
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+
+# Code signing & sensitive credentials
+src-tauri/sign.cmd
+src-tauri/*.pfx
+src-tauri/*.p12
+src-tauri/*.pem
+src-tauri/*.key
+src-tauri/tauri-updater.key*
+.env
+.env.*
+
+# Logs & OS files
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db

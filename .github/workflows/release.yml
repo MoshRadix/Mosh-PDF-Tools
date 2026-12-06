@@ -1,0 +1,110 @@
+name: Release Mosh PDF Tools
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ensure Release Tag Exists on Remote
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f "v${VERSION}" "${GITHUB_SHA}"
+          git push origin "refs/tags/v${VERSION}" --force
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Setup Windows Authenticode Signing (M0sh.pfx & sign.cmd)
+        if: matrix.platform == 'windows-latest'
+        shell: pwsh
+        env:
+          WINDOWS_PFX_BASE64: ${{ secrets.WINDOWS_PFX_BASE64 }}
+          PFX_PASS: ${{ secrets.WINDOWS_PFX_PASSWORD || secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:WINDOWS_PFX_BASE64)) {
+            $pfxBytes = [Convert]::FromBase64String($env:WINDOWS_PFX_BASE64.Trim())
+            $pfxPath = Join-Path $PWD "src-tauri\M0sh.pfx"
+            [IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
+
+            $signCmdContent = @(
+              '@echo off',
+              'setlocal',
+              'set "PFX_PATH=%~dp0M0sh.pfx"',
+              "set `"PFX_PASS=$($env:PFX_PASS)`"",
+              'set "SIGNTOOL=signtool.exe"',
+              'for /f "delims=" %%F in (''dir /b /s "C:\Program Files (x86)\Windows Kits\10\bin\*signtool.exe" 2^>nul ^| findstr /i "\\x64\\signtool.exe"'') do set "SIGNTOOL=%%F"',
+              '"%SIGNTOOL%" sign /f "%PFX_PATH%" /p "%PFX_PASS%" /fd sha256 "%~1"',
+              'exit /b %ERRORLEVEL%'
+            ) -join "`r`n"
+            Set-Content -Path (Join-Path $PWD "src-tauri\sign.cmd") -Value $signCmdContent -Encoding ASCII
+            Write-Host "Restored src-tauri/M0sh.pfx and src-tauri/sign.cmd for Authenticode signing."
+          } else {
+            Set-Content -Path (Join-Path $PWD "src-tauri\sign.cmd") -Value "@exit /b 0" -Encoding ASCII
+            Write-Warning "WINDOWS_PFX_BASE64 secret not set; wrote no-op src-tauri/sign.cmd."
+          }
+
+      - name: Build and Publish Tauri Bundles + Updater Manifest
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "Mosh PDF Tools v__VERSION__"
+          releaseBody: "Automated multi-platform release of Mosh PDF Tools."
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
