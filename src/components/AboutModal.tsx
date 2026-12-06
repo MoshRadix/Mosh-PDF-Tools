@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { useEffect, useState } from "react";
-import { errorMessage } from "../lib/ipc";
+import { errorMessage, ipc, type DefaultViewerStatus } from "../lib/ipc";
 import { toast } from "../lib/stores";
 import { CloseIcon, FilePdfIcon } from "./Icons";
 
@@ -35,6 +35,8 @@ export function AboutModal({ onClose }: AboutModalProps) {
   const [update, setUpdate] = useState<Update | null>(null);
   const [updateStatus, setUpdateStatus] = useState<string>("Ready to check for updates.");
   const [readyToRestart, setReadyToRestart] = useState(false);
+  const [viewerStatus, setViewerStatus] = useState<DefaultViewerStatus | null>(null);
+  const [settingDefault, setSettingDefault] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -42,13 +44,28 @@ export function AboutModal({ onClose }: AboutModalProps) {
       getVersion().catch(() => "1.0.0"),
       getTauriVersion().catch(() => "2.x"),
       invoke<RuntimeInfo>("app_runtime_info").catch(() => null),
-    ]).then(([name, ver, tVer, rt]) => {
+      ipc.defaultPdfStatus().catch(() => null),
+    ]).then(([name, ver, tVer, rt, vs]) => {
       setAppName(name);
       setVersion(ver);
       setTauriVersion(tVer);
       setRuntime(rt);
+      setViewerStatus(vs);
     });
   }, []);
+
+  const handleSetDefault = async () => {
+    setSettingDefault(true);
+    try {
+      const next = await ipc.setDefaultPdfViewer();
+      setViewerStatus(next);
+      toast("info", "Default PDF Viewer", next.note);
+    } catch (e) {
+      toast("error", "Could not set default PDF viewer", errorMessage(e));
+    } finally {
+      setSettingDefault(false);
+    }
+  };
 
   const handleCheck = async () => {
     setChecking(true);
@@ -146,6 +163,24 @@ export function AboutModal({ onClose }: AboutModalProps) {
             <dt>Targets</dt>
             <dd>Windows, macOS, Linux</dd>
           </dl>
+
+          {viewerStatus && (
+            <div className="updater-box">
+              <div className="updater-status">{viewerStatus.note}</div>
+              {viewerStatus.canAutoSet && !viewerStatus.isDefault && (
+                <div className="updater-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleSetDefault}
+                    disabled={settingDefault}
+                  >
+                    {settingDefault ? "Registering…" : "Set as Default PDF Viewer"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="updater-box">
             <div className="updater-status">{updateStatus}</div>

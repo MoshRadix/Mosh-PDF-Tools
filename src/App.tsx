@@ -90,6 +90,13 @@ export function App() {
         if (list[0]) setActiveStampId(list[0].id);
       })
       .catch(() => {});
+    // Open any PDF file passed via OS file association / command line.
+    ipc
+      .takeLaunchFiles()
+      .then((paths) => {
+        if (paths.length) void handleOpenPaths(paths);
+      })
+      .catch(() => {});
     // Silent background auto-update check on startup.
     check()
       .then((update) => {

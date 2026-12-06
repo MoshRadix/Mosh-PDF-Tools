@@ -70,6 +70,12 @@ export interface StampItem {
   roundedBorder: boolean;
 }
 
+export interface DefaultViewerStatus {
+  isDefault: boolean;
+  canAutoSet: boolean;
+  note: string;
+}
+
 export type FormValue = boolean | string | string[];
 
 export type PageAnnotation =
@@ -154,6 +160,9 @@ export const ipc = {
   addStamp: (text: string, color: [number, number, number], roundedBorder: boolean) =>
     invoke<StampItem[]>("add_stamp", { text, color, roundedBorder }),
   deleteStamp: (id: string) => invoke<StampItem[]>("delete_stamp", { id }),
+  takeLaunchFiles: () => invoke<string[]>("take_launch_files"),
+  defaultPdfStatus: () => invoke<DefaultViewerStatus>("default_pdf_status"),
+  setDefaultPdfViewer: () => invoke<DefaultViewerStatus>("set_default_pdf_viewer"),
 };
 
 export function onProgress(cb: (e: ProgressEvent) => void): Promise<UnlistenFn> {

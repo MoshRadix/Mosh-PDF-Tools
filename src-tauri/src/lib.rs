@@ -7,6 +7,7 @@ mod commands;
 mod pdf;
 mod state;
 
+use commands::system::LaunchFiles;
 use serde::Serialize;
 use state::AppState;
 
@@ -37,8 +38,12 @@ pub fn run() {
 
     builder
         .manage(AppState::default())
+        .manage(LaunchFiles::from_args())
         .invoke_handler(tauri::generate_handler![
             app_runtime_info,
+            commands::system::take_launch_files,
+            commands::system::default_pdf_status,
+            commands::system::set_default_pdf_viewer,
             commands::document::open_pdf,
             commands::document::read_pdf_bytes,
             commands::document::pdf_info,

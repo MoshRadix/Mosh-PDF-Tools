@@ -4,3 +4,4 @@ pub mod merge;
 pub mod pages;
 pub mod signatures;
 pub mod stamps;
+pub mod system;
