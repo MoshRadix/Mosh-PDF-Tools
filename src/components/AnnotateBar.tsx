@@ -1,3 +1,5 @@
+import { ChevronDownIcon } from "./Icons";
+
 export type AnnotTool =
   | "select"
   | "highlight"
@@ -83,40 +85,55 @@ export function AnnotateBar({
   return (
     <div className="annotate-bar" role="toolbar" aria-label="Annotation Tools">
       <div className="annotate-tools">
-        {TOOLS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`btn btn-sm ${tool === t.id ? "btn-primary" : "btn-secondary"}`}
-            onClick={() => {
-              if (t.id === "signature" && signatureCount === 0) {
-                onOpenSignatures();
-              } else if (t.id === "stamp" && stampCount === 0) {
-                onOpenStamps();
-              } else {
-                onToolChange(t.id);
-              }
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
-          onClick={onOpenSignatures}
-          title="Manage PNG signatures (max 10)"
-        >
-          Signatures ({signatureCount}/10)
-        </button>
-        <button
-          type="button"
-          className="btn btn-sm btn-secondary"
-          onClick={onOpenStamps}
-          title="Manage custom stamps (max 10)"
-        >
-          Stamps ({stampCount}/10)
-        </button>
+        {TOOLS.map((t) => {
+          if (t.id === "signature" || t.id === "stamp") {
+            const isSign = t.id === "signature";
+            const count = isSign ? signatureCount : stampCount;
+            const onOpenSettings = isSign ? onOpenSignatures : onOpenStamps;
+            const activeClass = tool === t.id ? "btn-primary" : "btn-secondary";
+            const settingsTitle = isSign
+              ? `Signature selection & settings (${signatureCount}/10)`
+              : `Stamp selection & settings (${stampCount}/10)`;
+
+            return (
+              <div key={t.id} className="btn-split">
+                <button
+                  type="button"
+                  className={`btn btn-sm ${activeClass}`}
+                  onClick={() => {
+                    if (count === 0) {
+                      onOpenSettings();
+                    } else {
+                      onToolChange(t.id);
+                    }
+                  }}
+                >
+                  {t.label}
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${activeClass} btn-split-menu`}
+                  onClick={onOpenSettings}
+                  title={settingsTitle}
+                  aria-label={settingsTitle}
+                >
+                  <ChevronDownIcon width={12} height={12} />
+                </button>
+              </div>
+            );
+          }
+
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className={`btn btn-sm ${tool === t.id ? "btn-primary" : "btn-secondary"}`}
+              onClick={() => onToolChange(t.id)}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
       <div className="annotate-options">

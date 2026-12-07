@@ -8,6 +8,7 @@ import {
   GridIcon,
   InfoIcon,
   MergeIcon,
+  PrintIcon,
   RedoIcon,
   SaveIcon,
   SidebarIcon,
@@ -31,6 +32,7 @@ interface ToolbarProps {
   onRedo: () => void;
   onOpenMerge: () => void;
   onOpenCompress: () => void;
+  onOpenPrint: () => void;
   onOpenInfo: () => void;
   onOpenAbout: () => void;
 }
@@ -52,6 +54,7 @@ export function Toolbar({
   onRedo,
   onOpenMerge,
   onOpenCompress,
+  onOpenPrint,
   onOpenInfo,
   onOpenAbout,
 }: ToolbarProps) {
@@ -192,6 +195,17 @@ export function Toolbar({
         >
           <CompressIcon />
           <span>Compress</span>
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={onOpenPrint}
+          disabled={!activeDoc}
+          title={`Print PDF (${modKey}+P)`}
+        >
+          <PrintIcon />
+          <span>Print</span>
         </button>
 
         <button

@@ -10,6 +10,8 @@ mod state;
 use commands::system::LaunchFiles;
 use serde::Serialize;
 use state::AppState;
+#[cfg(windows)]
+use tauri::Manager;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,6 +41,24 @@ pub fn run() {
     builder
         .manage(AppState::default())
         .manage(LaunchFiles::from_args())
+        .setup(|app| {
+            #[cfg(windows)]
+            if let Some(win) = app.get_webview_window("main") {
+                let _ = win.with_webview(|webview| unsafe {
+                    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings3;
+                    use windows_core::Interface;
+                    if let Ok(core) = webview.controller().CoreWebView2() {
+                        if let Ok(settings) = core.Settings() {
+                            let _ = settings.SetAreDefaultContextMenusEnabled(false);
+                            if let Ok(settings3) = settings.cast::<ICoreWebView2Settings3>() {
+                                let _ = settings3.SetAreBrowserAcceleratorKeysEnabled(false);
+                            }
+                        }
+                    }
+                });
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             app_runtime_info,
             commands::system::take_launch_files,
@@ -62,6 +82,14 @@ pub fn run() {
             commands::stamps::list_stamps,
             commands::stamps::add_stamp,
             commands::stamps::delete_stamp,
+            commands::print::get_print_settings,
+            commands::print::save_print_settings,
+            commands::print::list_printers,
+            commands::print::compose_print_pdf,
+            commands::print::begin_print_job,
+            commands::print::print_job_page,
+            commands::print::end_print_job,
+            commands::print::cancel_print_job,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mosh PDF Tools");

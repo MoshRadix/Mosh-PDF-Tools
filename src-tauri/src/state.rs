@@ -3,11 +3,13 @@
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 
 use lopdf::Document;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
+
+use crate::commands::print::PrintMsg;
 
 /// A PDF loaded into memory and kept around so edits can be composed without
 /// re-parsing the file on every save.
@@ -27,6 +29,7 @@ pub struct CompressedJob {
 pub struct AppState {
     pub sources: Mutex<HashMap<String, Arc<SourceDoc>>>,
     pub jobs: Mutex<HashMap<String, CompressedJob>>,
+    pub print_jobs: Mutex<HashMap<String, mpsc::SyncSender<PrintMsg>>>,
     counter: AtomicU64,
 }
 

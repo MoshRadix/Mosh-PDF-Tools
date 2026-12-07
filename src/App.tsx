@@ -11,6 +11,7 @@ import { InsertModal } from "./components/InsertModal";
 import { MergeModal } from "./components/MergeModal";
 import { OrganizeGrid } from "./components/OrganizeGrid";
 import { BusyOverlay, ConfirmDeleteModal, ToastStack } from "./components/Overlays";
+import { PrintModal } from "./components/PrintModal";
 import { Sidebar } from "./components/Sidebar";
 import { SignatureModal } from "./components/SignatureModal";
 import { StampModal } from "./components/StampModal";
@@ -63,6 +64,7 @@ export function App() {
 
   const [mergeOpen, setMergeOpen] = useState(false);
   const [compressOpen, setCompressOpen] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -399,6 +401,7 @@ export function App() {
         setConfirmDelete(false);
         setInsertOpen(false);
         setCompressOpen(false);
+        setPrintOpen(false);
         setMergeOpen(false);
         setSignaturesOpen(false);
         setStampsOpen(false);
@@ -410,6 +413,13 @@ export function App() {
       if (mod && e.key.toLowerCase() === "o") {
         e.preventDefault();
         void handleOpenDialog();
+        return;
+      }
+
+      if (mod && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (activeDoc) setPrintOpen(true);
         return;
       }
 
@@ -480,8 +490,8 @@ export function App() {
       }
     };
 
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [activeDoc, handleMoveSelected, handleOpenDialog, handleSave, redo, undo]);
 
   return (
@@ -506,6 +516,7 @@ export function App() {
         onRedo={() => activeDoc && redo(activeDoc.id)}
         onOpenMerge={() => setMergeOpen(true)}
         onOpenCompress={() => activeDoc && setCompressOpen(true)}
+        onOpenPrint={() => activeDoc && setPrintOpen(true)}
         onOpenInfo={() => activeDoc && setInfoOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
       />
@@ -632,6 +643,10 @@ export function App() {
 
       {compressOpen && activeDoc && (
         <CompressModal doc={activeDoc} onClose={() => setCompressOpen(false)} />
+      )}
+
+      {printOpen && activeDoc && (
+        <PrintModal doc={activeDoc} onClose={() => setPrintOpen(false)} />
       )}
 
       {insertOpen && activeDoc && (

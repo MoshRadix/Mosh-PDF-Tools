@@ -314,6 +314,12 @@ select {
   border-left: 1px solid rgba(255, 255, 255, 0.25);
   padding: 0 8px;
 }
+.btn-split .btn-secondary.btn-split-menu {
+  border-left: 0;
+}
+.btn-split-menu.btn-sm {
+  padding: 0 5px;
+}
 
 .meta-pills {
   display: inline-flex;
@@ -1779,3 +1785,229 @@ select {
   justify-content: flex-end;
 }
 
+
+/* ------------------------------------------------------------------ Print Modal */
+.print-modal {
+  width: min(920px, 94vw);
+  max-width: 920px;
+  max-height: 92vh;
+}
+.print-modal-body {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-height: calc(92vh - 116px);
+}
+.print-preview-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.print-preview-stage {
+  height: 390px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow: hidden;
+}
+.print-preview-sheet {
+  box-shadow: var(--shadow-page);
+  background: #ffffff;
+  border-radius: 2px;
+}
+.print-preview-status {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 12px;
+}
+.print-preview-status.is-error {
+  color: var(--danger);
+}
+.print-preview-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+}
+.print-preview-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.print-preview-page-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.print-preview-meta {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.print-options-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.print-modal .segmented {
+  display: flex;
+  flex-wrap: nowrap;
+}
+.print-modal .segmented button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.print-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.print-field > span {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.print-field select,
+.print-field input[type="text"],
+.print-field input[type="number"] {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  width: 100%;
+}
+.print-field select:focus,
+.print-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.print-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.print-row-3 {
+  display: grid;
+  grid-template-columns: 90px 1fr 1fr;
+  gap: 10px;
+}
+.print-custom-range {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 2px;
+}
+.print-field-error {
+  font-size: 11.5px;
+  color: var(--danger);
+}
+.print-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.print-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+}
+.print-progress-text {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.print-progress-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+.print-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  transition: width 150ms ease;
+}
+.print-modal-footer {
+  justify-content: space-between;
+}
+.print-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .print-modal-body {
+    grid-template-columns: 1fr;
+  }
+  .print-preview-stage {
+    height: 260px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 0;
+  }
+  .toolbar,
+  .annotate-bar,
+  .sidebar,
+  .organize-grid,
+  .modal-backdrop,
+  .toast-stack,
+  .busy-overlay,
+  .drop-overlay,
+  .empty-workspace,
+  .floating-pill {
+    display: none !important;
+  }
+  html,
+  body,
+  #root,
+  .app-shell,
+  .workspace,
+  .viewport-wrap,
+  .viewport-scroll {
+    height: auto !important;
+    width: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .pages-column {
+    gap: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    align-items: flex-start !important;
+  }
+  .page-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    break-after: page;
+  }
+}

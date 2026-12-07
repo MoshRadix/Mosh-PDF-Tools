@@ -70,6 +70,55 @@ export interface StampItem {
   roundedBorder: boolean;
 }
 
+export type PaperSize = "a4" | "a3" | "a5" | "letter" | "legal" | "auto";
+export type PrintOrientation = "portrait" | "landscape" | "auto";
+export type PrintFitMode = "fit" | "shrink" | "actual" | "custom";
+export type PrintCenterMode = "both" | "horizontal" | "vertical" | "none";
+export type PrintGridMode = "off" | "auto" | "custom";
+export type PrintDuplex = "simplex" | "long" | "short";
+export type PrintColorMode = "color" | "grayscale";
+
+export interface PrintSettings {
+  printerName: string | null;
+  paperSize: PaperSize;
+  orientation: PrintOrientation;
+  fitMode: PrintFitMode;
+  customScale: number;
+  marginMm: number;
+  centerMode: PrintCenterMode;
+  gridMode: PrintGridMode;
+  gridCols: number;
+  gridRows: number;
+  gridGapMm: number;
+  copies: number;
+  duplex: PrintDuplex;
+  colorMode: PrintColorMode;
+  collate: boolean;
+}
+
+export const DEFAULT_PRINT_SETTINGS: PrintSettings = {
+  printerName: null,
+  paperSize: "a4",
+  orientation: "portrait",
+  fitMode: "fit",
+  customScale: 100,
+  marginMm: 0,
+  centerMode: "both",
+  gridMode: "off",
+  gridCols: 2,
+  gridRows: 2,
+  gridGapMm: 2,
+  copies: 1,
+  duplex: "simplex",
+  colorMode: "color",
+  collate: true,
+};
+
+export interface PrinterList {
+  printers: string[];
+  defaultPrinter: string | null;
+}
+
 export interface DefaultViewerStatus {
   isDefault: boolean;
   canAutoSet: boolean;
@@ -163,6 +212,31 @@ export const ipc = {
   takeLaunchFiles: () => invoke<string[]>("take_launch_files"),
   defaultPdfStatus: () => invoke<DefaultViewerStatus>("default_pdf_status"),
   setDefaultPdfViewer: () => invoke<DefaultViewerStatus>("set_default_pdf_viewer"),
+  getPrintSettings: () => invoke<PrintSettings>("get_print_settings"),
+  savePrintSettings: (settings: PrintSettings) => invoke<void>("save_print_settings", { settings }),
+  listPrinters: () => invoke<PrinterList>("list_printers"),
+  composePrintPdf: (
+    pages: PageSpec[],
+    formValues: Record<string, FormValue>,
+    formFontSize: number,
+    formFontSizes: Record<string, number>,
+  ) => invoke<ArrayBuffer>("compose_print_pdf", { pages, formValues, formFontSize, formFontSizes }),
+  beginPrintJob: (jobTitle: string, settings: PrintSettings) =>
+    invoke<string>("begin_print_job", { jobTitle, settings }),
+  printJobPage: (
+    jobId: string,
+    pngBytes: Uint8Array | number[],
+    pageWidthPt: number,
+    pageHeightPt: number,
+  ) =>
+    invoke<void>("print_job_page", {
+      jobId,
+      pngBytes: Array.from(pngBytes),
+      pageWidthPt,
+      pageHeightPt,
+    }),
+  endPrintJob: (jobId: string) => invoke<void>("end_print_job", { jobId }),
+  cancelPrintJob: (jobId: string) => invoke<void>("cancel_print_job", { jobId }),
 };
 
 export function onProgress(cb: (e: ProgressEvent) => void): Promise<UnlistenFn> {

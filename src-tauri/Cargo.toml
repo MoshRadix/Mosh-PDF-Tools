@@ -26,6 +26,10 @@ flate2 = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rayon = "1"
 
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
 [profile.dev.package."*"]
 opt-level = 3
 
