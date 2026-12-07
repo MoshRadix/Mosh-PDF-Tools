@@ -119,6 +119,41 @@ export interface PrinterList {
   defaultPrinter: string | null;
 }
 
+export type TileOrientation = "auto" | "portrait" | "landscape";
+
+export interface TileOptions {
+  pageIndices: number[];
+  scalePercent: number;
+  orientation: TileOrientation;
+  overlapMm: number;
+  marginMm: number;
+  showGuides: boolean;
+  excludedTiles: string[];
+}
+
+export interface PageTileGrid {
+  pageIndex: number;
+  sourceWidthPt: number;
+  sourceHeightPt: number;
+  cols: number;
+  rows: number;
+  orientation: "portrait" | "landscape";
+  tileWidthPt: number;
+  tileHeightPt: number;
+  includedTiles: number;
+}
+
+export interface TileSummary {
+  totalSheets: number;
+  grids: PageTileGrid[];
+}
+
+export interface TiledPdfResult {
+  path: string;
+  size: number;
+  summary: TileSummary;
+}
+
 export interface DefaultViewerStatus {
   isDefault: boolean;
   canAutoSet: boolean;
@@ -238,6 +273,36 @@ export const ipc = {
     }),
   endPrintJob: (jobId: string) => invoke<void>("end_print_job", { jobId }),
   cancelPrintJob: (jobId: string) => invoke<void>("cancel_print_job", { jobId }),
+  generateTiledPdf: (
+    pages: PageSpec[],
+    formValues: Record<string, FormValue>,
+    formFontSize: number,
+    formFontSizes: Record<string, number>,
+    options: TileOptions,
+    output: string,
+  ) =>
+    invoke<TiledPdfResult>("generate_tiled_pdf", {
+      pages,
+      formValues,
+      formFontSize,
+      formFontSizes,
+      options,
+      output,
+    }),
+  generateTiledPdfBytes: (
+    pages: PageSpec[],
+    formValues: Record<string, FormValue>,
+    formFontSize: number,
+    formFontSizes: Record<string, number>,
+    options: TileOptions,
+  ) =>
+    invoke<ArrayBuffer>("generate_tiled_pdf_bytes", {
+      pages,
+      formValues,
+      formFontSize,
+      formFontSizes,
+      options,
+    }),
 };
 
 export function onProgress(cb: (e: ProgressEvent) => void): Promise<UnlistenFn> {

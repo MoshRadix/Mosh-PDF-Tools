@@ -33,6 +33,7 @@ interface ToolbarProps {
   onOpenMerge: () => void;
   onOpenCompress: () => void;
   onOpenPrint: () => void;
+  onOpenTile: () => void;
   onOpenInfo: () => void;
   onOpenAbout: () => void;
 }
@@ -55,6 +56,7 @@ export function Toolbar({
   onOpenMerge,
   onOpenCompress,
   onOpenPrint,
+  onOpenTile,
   onOpenInfo,
   onOpenAbout,
 }: ToolbarProps) {
@@ -197,16 +199,27 @@ export function Toolbar({
           <span>Compress</span>
         </button>
 
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={onOpenPrint}
-          disabled={!activeDoc}
-          title={`Print PDF (${modKey}+P)`}
-        >
-          <PrintIcon />
-          <span>Print</span>
-        </button>
+        <div className="btn-split">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onOpenPrint}
+            disabled={!activeDoc}
+            title={`Print PDF (${modKey}+P)`}
+          >
+            <PrintIcon />
+            <span>Print</span>
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary btn-split-menu"
+            onClick={onOpenTile}
+            disabled={!activeDoc}
+            title="Poster / Tile Print across multiple A4 sheets"
+          >
+            Tile…
+          </button>
+        </div>
 
         <button
           type="button"

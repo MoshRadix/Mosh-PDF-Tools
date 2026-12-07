@@ -23,11 +23,18 @@ function formatOs(os: string): string {
   return os;
 }
 
+let cachedMeta: {
+  name: string;
+  version: string;
+  tauriVersion: string;
+  runtime: RuntimeInfo | null;
+} | null = null;
+
 export function AboutModal({ onClose }: AboutModalProps) {
-  const [appName, setAppName] = useState("Mosh PDF Tools");
-  const [version, setVersion] = useState("—");
-  const [tauriVersion, setTauriVersion] = useState("—");
-  const [runtime, setRuntime] = useState<RuntimeInfo | null>(null);
+  const [appName, setAppName] = useState(cachedMeta?.name ?? "Mosh PDF Tools");
+  const [version, setVersion] = useState(cachedMeta?.version ?? "—");
+  const [tauriVersion, setTauriVersion] = useState(cachedMeta?.tauriVersion ?? "—");
+  const [runtime, setRuntime] = useState<RuntimeInfo | null>(cachedMeta?.runtime ?? null);
 
   const [checking, setChecking] = useState(false);
   const [installing, setInstalling] = useState(false);
@@ -39,19 +46,31 @@ export function AboutModal({ onClose }: AboutModalProps) {
   const [settingDefault, setSettingDefault] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      getName().catch(() => "Mosh PDF Tools"),
-      getVersion().catch(() => "1.0.0"),
-      getTauriVersion().catch(() => "2.x"),
-      invoke<RuntimeInfo>("app_runtime_info").catch(() => null),
-      ipc.defaultPdfStatus().catch(() => null),
-    ]).then(([name, ver, tVer, rt, vs]) => {
-      setAppName(name);
-      setVersion(ver);
-      setTauriVersion(tVer);
-      setRuntime(rt);
-      setViewerStatus(vs);
-    });
+    let alive = true;
+    if (!cachedMeta) {
+      Promise.all([
+        getName().catch(() => "Mosh PDF Tools"),
+        getVersion().catch(() => "1.0.0"),
+        getTauriVersion().catch(() => "2.x"),
+        invoke<RuntimeInfo>("app_runtime_info").catch(() => null),
+      ]).then(([name, ver, tVer, rt]) => {
+        cachedMeta = { name, version: ver, tauriVersion: tVer, runtime: rt };
+        if (!alive) return;
+        setAppName(name);
+        setVersion(ver);
+        setTauriVersion(tVer);
+        setRuntime(rt);
+      });
+    }
+    ipc
+      .defaultPdfStatus()
+      .then((vs) => {
+        if (alive) setViewerStatus(vs);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const handleSetDefault = async () => {

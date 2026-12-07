@@ -15,6 +15,7 @@ import { PrintModal } from "./components/PrintModal";
 import { Sidebar } from "./components/Sidebar";
 import { SignatureModal } from "./components/SignatureModal";
 import { StampModal } from "./components/StampModal";
+import { TilePrintModal } from "./components/TilePrintModal";
 import { Toolbar } from "./components/Toolbar";
 import { Viewport } from "./components/Viewport";
 import {
@@ -65,6 +66,7 @@ export function App() {
   const [mergeOpen, setMergeOpen] = useState(false);
   const [compressOpen, setCompressOpen] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
+  const [tileOpen, setTileOpen] = useState(false);
   const [insertOpen, setInsertOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -402,6 +404,7 @@ export function App() {
         setInsertOpen(false);
         setCompressOpen(false);
         setPrintOpen(false);
+        setTileOpen(false);
         setMergeOpen(false);
         setSignaturesOpen(false);
         setStampsOpen(false);
@@ -517,6 +520,7 @@ export function App() {
         onOpenMerge={() => setMergeOpen(true)}
         onOpenCompress={() => activeDoc && setCompressOpen(true)}
         onOpenPrint={() => activeDoc && setPrintOpen(true)}
+        onOpenTile={() => activeDoc && setTileOpen(true)}
         onOpenInfo={() => activeDoc && setInfoOpen(true)}
         onOpenAbout={() => setAboutOpen(true)}
       />
@@ -647,6 +651,10 @@ export function App() {
 
       {printOpen && activeDoc && (
         <PrintModal doc={activeDoc} onClose={() => setPrintOpen(false)} />
+      )}
+
+      {tileOpen && activeDoc && (
+        <TilePrintModal doc={activeDoc} onClose={() => setTileOpen(false)} />
       )}
 
       {insertOpen && activeDoc && (

@@ -90,6 +90,8 @@ pub fn run() {
             commands::print::print_job_page,
             commands::print::end_print_job,
             commands::print::cancel_print_job,
+            commands::tile::generate_tiled_pdf,
+            commands::tile::generate_tiled_pdf_bytes,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mosh PDF Tools");

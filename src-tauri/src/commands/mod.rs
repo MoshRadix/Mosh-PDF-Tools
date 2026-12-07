@@ -6,3 +6,4 @@ pub mod print;
 pub mod signatures;
 pub mod stamps;
 pub mod system;
+pub mod tile;
