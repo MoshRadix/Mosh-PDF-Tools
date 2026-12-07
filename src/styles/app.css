@@ -1899,6 +1899,19 @@ select {
   outline: none;
   border-color: var(--accent);
 }
+.print-printer-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.print-printer-row select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.print-printer-row .btn-icon {
+  height: 32px;
+  width: 32px;
+}
 .print-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -272,7 +272,7 @@ export function getThumbnail(sourceId: string, index: number, rotation: number):
         const w = quarter % 180 === 0 ? size.width : size.height;
         const scale = THUMB_CSS_WIDTH / w;
         const canvas = await renderPage(sourceId, index, rotation, scale).promise;
-        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
+        const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.84));
         if (!blob) throw new Error("thumbnail encoding failed");
         const url = URL.createObjectURL(blob);
         thumbCache.set(key, url);

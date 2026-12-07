@@ -225,15 +225,16 @@ export const ipc = {
     invoke<string>("begin_print_job", { jobTitle, settings }),
   printJobPage: (
     jobId: string,
-    pngBytes: Uint8Array | number[],
+    pngBytes: Uint8Array,
     pageWidthPt: number,
     pageHeightPt: number,
   ) =>
-    invoke<void>("print_job_page", {
-      jobId,
-      pngBytes: Array.from(pngBytes),
-      pageWidthPt,
-      pageHeightPt,
+    invoke<void>("print_job_page", pngBytes, {
+      headers: {
+        "x-job-id": jobId,
+        "x-page-width": String(pageWidthPt),
+        "x-page-height": String(pageHeightPt),
+      },
     }),
   endPrintJob: (jobId: string) => invoke<void>("end_print_job", { jobId }),
   cancelPrintJob: (jobId: string) => invoke<void>("cancel_print_job", { jobId }),

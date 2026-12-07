@@ -16,7 +16,7 @@ import {
   type PrintSettings,
 } from "../lib/ipc";
 import { toast } from "../lib/stores";
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, PrintIcon } from "./Icons";
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, PrintIcon, RotateCwIcon } from "./Icons";
 
 interface PrintModalProps {
   doc: OpenDoc;
@@ -174,6 +174,7 @@ export function PrintModal({ doc, onClose }: PrintModalProps) {
   const [previewIdx, setPreviewIdx] = useState(0);
   const [pageDims, setPageDims] = useState<{ w: number; h: number }>({ w: 595.28, h: 841.89 });
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const cachedPreviewRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
 
   const [printing, setPrinting] = useState(false);
   const [printProgress, setPrintProgress] = useState<{ current: number; total: number } | null>(null);
@@ -323,21 +324,32 @@ export function PrintModal({ doc, onClose }: PrintModalProps) {
       canvas.width = Math.round(sheetCssW * dpr);
       canvas.height = Math.round(sheetCssH * dpr);
 
-      // Render PDF page to offscreen canvas at crisp preview resolution.
+      // Render PDF page to offscreen canvas (or reuse cached raster when dimensions match).
       const drawW = vp1.width * scale * previewZoom * dpr;
       const drawH = vp1.height * scale * previewZoom * dpr;
-      const offscreen = document.createElement("canvas");
-      offscreen.width = Math.max(1, Math.round(drawW));
-      offscreen.height = Math.max(1, Math.round(drawH));
-      const offCtx = offscreen.getContext("2d");
-      if (!offCtx) return;
+      const offW = Math.max(1, Math.round(drawW));
+      const offH = Math.max(1, Math.round(drawH));
+      const cacheKey = `${previewPageNum}:${offW}x${offH}`;
+      let offscreen: HTMLCanvasElement;
+      if (cachedPreviewRef.current?.key === cacheKey) {
+        offscreen = cachedPreviewRef.current.canvas;
+      } else {
+        offscreen = document.createElement("canvas");
+        offscreen.width = offW;
+        offscreen.height = offH;
+        const offCtx = offscreen.getContext("2d", { alpha: false });
+        if (!offCtx) return;
+        offCtx.fillStyle = "#ffffff";
+        offCtx.fillRect(0, 0, offW, offH);
 
-      const renderScale = Math.max(0.1, (drawW / vp1.width));
-      await page.render({
-        canvasContext: offCtx,
-        viewport: page.getViewport({ scale: renderScale }),
-      }).promise;
-      if (cancelled) return;
+        const renderScale = Math.max(0.1, drawW / vp1.width);
+        await page.render({
+          canvasContext: offCtx,
+          viewport: page.getViewport({ scale: renderScale }),
+        }).promise;
+        if (cancelled) return;
+        cachedPreviewRef.current = { key: cacheKey, canvas: offscreen };
+      }
 
       const ctx = canvas.getContext("2d");
       if (!ctx) return;
@@ -587,28 +599,59 @@ export function PrintModal({ doc, onClose }: PrintModalProps) {
 
           {/* Right: Print Settings */}
           <div className="print-options-pane">
-            <label className="print-field">
+            <div className="print-field">
               <span>Printer</span>
-              <select
-                value={settings.printerName ?? ""}
-                disabled={loadingPrinters || printing || printers.length === 0}
-                onChange={(e) =>
-                  setSettings((s) => ({ ...s, printerName: e.target.value || null }))
-                }
-              >
-                {printers.length === 0 ? (
-                  <option value="">
-                    {loadingPrinters ? "Loading printers…" : "No printers found"}
-                  </option>
-                ) : (
-                  printers.map((p) => (
-                    <option key={p} value={p}>
-                      {p === defaultPrinter ? `${p} (Default)` : p}
+              <div className="print-printer-row">
+                <select
+                  value={settings.printerName ?? ""}
+                  disabled={loadingPrinters || printing || printers.length === 0}
+                  onChange={(e) =>
+                    setSettings((s) => ({ ...s, printerName: e.target.value || null }))
+                  }
+                >
+                  {printers.length === 0 ? (
+                    <option value="">
+                      {loadingPrinters ? "Loading printers…" : "No printers found"}
                     </option>
-                  ))
-                )}
-              </select>
-            </label>
+                  ) : (
+                    printers.map((p) => (
+                      <option key={p} value={p}>
+                        {p === defaultPrinter ? `${p} (Default)` : p}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-icon"
+                  disabled={loadingPrinters || printing}
+                  title="Refresh printer list"
+                  aria-label="Refresh printer list"
+                  onClick={() => {
+                    setLoadingPrinters(true);
+                    ipc
+                      .listPrinters()
+                      .then((plist) => {
+                        setPrinters(plist.printers);
+                        setDefaultPrinter(plist.defaultPrinter);
+                        setSettings((s) => {
+                          const valid = s.printerName && plist.printers.includes(s.printerName);
+                          return {
+                            ...s,
+                            printerName: valid
+                              ? s.printerName
+                              : plist.defaultPrinter ?? plist.printers[0] ?? null,
+                          };
+                        });
+                      })
+                      .catch((e) => toast("error", "Could not refresh printers", errorMessage(e)))
+                      .finally(() => setLoadingPrinters(false));
+                  }}
+                >
+                  <RotateCwIcon width={14} height={14} />
+                </button>
+              </div>
+            </div>
 
             <div className="print-field">
               <span>Pages</span>

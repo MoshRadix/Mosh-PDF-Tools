@@ -182,12 +182,29 @@ pub async fn begin_print_job(
 
 #[tauri::command]
 pub async fn print_job_page(
-    job_id: String,
-    png_bytes: Vec<u8>,
-    page_width_pt: f64,
-    page_height_pt: f64,
+    request: tauri::ipc::Request<'_>,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
+    let png_bytes = match request.body() {
+        tauri::ipc::InvokeBody::Raw(bytes) => bytes.clone(),
+        _ => return Err("Expected raw binary page image payload".into()),
+    };
+    let header_str = |name: &str| -> Result<String, String> {
+        request
+            .headers()
+            .get(name)
+            .and_then(|v| v.to_str().ok())
+            .map(|s| s.to_string())
+            .ok_or_else(|| format!("Missing header '{name}'"))
+    };
+    let job_id = header_str("x-job-id")?;
+    let page_width_pt: f64 = header_str("x-page-width")?
+        .parse()
+        .map_err(|_| "Invalid x-page-width header")?;
+    let page_height_pt: f64 = header_str("x-page-height")?
+        .parse()
+        .map_err(|_| "Invalid x-page-height header")?;
+
     let sender = {
         let jobs = state.print_jobs.lock().map_err(|_| "State lock poisoned")?;
         jobs.get(&job_id)

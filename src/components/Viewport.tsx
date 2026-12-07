@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { effectiveSize, type DocPage, type OpenDoc, type UserAnnotation, type ZoomMode } from "../lib/docState";
 import type { FormValue, SignatureItem, StampItem } from "../lib/ipc";
 import { CSS_UNITS, renderPage } from "../lib/pdf";
@@ -47,7 +47,7 @@ interface PageCanvasProps {
   annotTool: AnnotTool;
   annotStyle: AnnotStyle;
   selectedAnnotId: string | null;
-  onSelectAnnot: (id: string | null) => void;
+  onSelectAnnot: (pageIndex: number, id: string | null) => void;
   signatures: SignatureItem[];
   activeSignatureId: string | null;
   stamps: StampItem[];
@@ -57,13 +57,13 @@ interface PageCanvasProps {
   formFontSizes: Record<string, number>;
   onFormChange: (fieldName: string, value: FormValue) => void;
   onFocusFormField: (fieldName: string) => void;
-  onWidgetsDetected: (count: number) => void;
-  onAddAnnotation: (annot: UserAnnotation) => void;
-  onUpdateAnnotation: (id: string, updater: (a: UserAnnotation) => UserAnnotation) => void;
-  onDeleteAnnotation: (id: string) => void;
+  onWidgetsDetected: () => void;
+  onAddAnnotation: (pageIndex: number, annot: UserAnnotation) => void;
+  onUpdateAnnotation: (pageIndex: number, id: string, updater: (a: UserAnnotation) => UserAnnotation) => void;
+  onDeleteAnnotation: (pageIndex: number, id: string) => void;
 }
 
-function PageCanvas({
+const PageCanvas = memo(function PageCanvas({
   page,
   index,
   cssWidth,
@@ -104,17 +104,23 @@ function PageCanvas({
   }, []);
 
   const prevRotRef = useRef(page.spec.rotation);
+  const pdfSource = page.spec.kind === "pdf" ? page.spec.source : "";
+  const pdfIndex = page.spec.kind === "pdf" ? page.spec.index : -1;
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || !visible || page.spec.kind !== "pdf") return;
+    if (!host) return;
+    if (!visible || page.spec.kind !== "pdf") {
+      host.replaceChildren();
+      return;
+    }
 
     if (prevRotRef.current !== page.spec.rotation) {
       prevRotRef.current = page.spec.rotation;
       host.replaceChildren();
     }
 
-    const handle = renderPage(page.spec.source, page.spec.index, page.spec.rotation, pdfScale);
+    const handle = renderPage(pdfSource, pdfIndex, page.spec.rotation, pdfScale);
     let cancelled = false;
 
     handle.promise
@@ -129,7 +135,15 @@ function PageCanvas({
       cancelled = true;
       handle.cancel();
     };
-  }, [visible, page.spec, pdfScale]);
+  }, [visible, page.spec.kind, pdfSource, pdfIndex, page.spec.rotation, pdfScale]);
+
+  const handleSelectAnnot = useCallback((id: string | null) => onSelectAnnot(index, id), [onSelectAnnot, index]);
+  const handleAddAnnot = useCallback((a: UserAnnotation) => onAddAnnotation(index, a), [onAddAnnotation, index]);
+  const handleUpdateAnnot = useCallback(
+    (id: string, up: (a: UserAnnotation) => UserAnnotation) => onUpdateAnnotation(index, id, up),
+    [onUpdateAnnotation, index],
+  );
+  const handleDeleteAnnot = useCallback((id: string) => onDeleteAnnotation(index, id), [onDeleteAnnotation, index]);
 
   return (
     <div
@@ -151,7 +165,7 @@ function PageCanvas({
         tool={annotTool}
         annotStyle={annotStyle}
         selectedAnnotId={selectedAnnotId}
-        onSelectAnnot={onSelectAnnot}
+        onSelectAnnot={handleSelectAnnot}
         signatures={signatures}
         activeSignatureId={activeSignatureId}
         stamps={stamps}
@@ -162,13 +176,13 @@ function PageCanvas({
         onFormChange={onFormChange}
         onFocusFormField={onFocusFormField}
         onWidgetsDetected={onWidgetsDetected}
-        onAddAnnotation={onAddAnnotation}
-        onUpdateAnnotation={onUpdateAnnotation}
-        onDeleteAnnotation={onDeleteAnnotation}
+        onAddAnnotation={handleAddAnnot}
+        onUpdateAnnotation={handleUpdateAnnot}
+        onDeleteAnnotation={handleDeleteAnnot}
       />
     </div>
   );
-}
+});
 
 export function Viewport({
   doc,
@@ -199,6 +213,7 @@ export function Viewport({
   const [hasForms, setHasForms] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const programmaticScrollRef = useRef(false);
+  const handleWidgetsDetected = useCallback(() => setHasForms(true), []);
 
   useEffect(() => {
     setHasForms(false);
@@ -323,7 +338,7 @@ export function Viewport({
                 annotTool={annotTool}
                 annotStyle={annotStyle}
                 selectedAnnotId={selectedAnnotId}
-                onSelectAnnot={(id) => onSelectAnnot(idx, id)}
+                onSelectAnnot={onSelectAnnot}
                 signatures={signatures}
                 activeSignatureId={activeSignatureId}
                 stamps={stamps}
@@ -333,10 +348,10 @@ export function Viewport({
                 formFontSizes={doc.formFontSizes}
                 onFormChange={onFormChange}
                 onFocusFormField={setFocusedField}
-                onWidgetsDetected={() => setHasForms(true)}
-                onAddAnnotation={(a) => onAddAnnotation(idx, a)}
-                onUpdateAnnotation={(id, up) => onUpdateAnnotation(idx, id, up)}
-                onDeleteAnnotation={(id) => onDeleteAnnotation(idx, id)}
+                onWidgetsDetected={handleWidgetsDetected}
+                onAddAnnotation={onAddAnnotation}
+                onUpdateAnnotation={onUpdateAnnotation}
+                onDeleteAnnotation={onDeleteAnnotation}
               />
             );
           })}
